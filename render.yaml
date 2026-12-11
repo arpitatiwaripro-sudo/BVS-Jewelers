@@ -1,0 +1,16 @@
+services:
+  - type: web
+    name: bvs-jewellery
+    runtime: node
+    buildCommand: npm run setup && npm run build
+    startCommand: npm start
+    envVars:
+      - { key: MONGODB_URI, sync: false }
+      - { key: JWT_SECRET, generateValue: true }
+      - { key: ADMIN_NAME, sync: false }
+      - { key: ADMIN_MOBILE, sync: false }
+      - { key: ADMIN_PASSWORD, sync: false }
+      - { key: RAZORPAY_KEY_ID, sync: false }
+      - { key: RAZORPAY_KEY_SECRET, sync: false }
+      - { key: RAZORPAY_WEBHOOK_SECRET, sync: false }
+      - { key: GOLDAPI_KEY, sync: false }
