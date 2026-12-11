@@ -15,6 +15,27 @@ function useLoad(fn, deps) {
 }
 const Err = ({ m }) => (m ? <div className="err" role="alert">{m}</div> : null);
 
+function useMobile() {
+  const q = '(max-width: 820px)';
+  const [m, setM] = useState(() => window.matchMedia(q).matches);
+  useEffect(() => { const mq = window.matchMedia(q), f = () => setM(mq.matches); mq.addEventListener('change', f); return () => mq.removeEventListener('change', f); }, []);
+  return m;
+}
+function ProductSection({ title, list, to }) {
+  if (!list?.length) return null;
+  return (<section className="sec msec"><div className="wrap"><div className="row" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}><h2>{title}</h2><Link to={to} className="mute"><b>View all</b></Link></div>
+    <div className="grid">{list.slice(0, 4).map((p) => <ProductCard key={p._id} p={p} />)}</div></div></section>);
+}
+function MobileSections() {
+  const [fe] = useLoad(() => api('/products?sort=high'), []), [nw] = useLoad(() => api('/products?new=1'), []);
+  return (<><ProductSection title="Featured" list={fe} to="/shop?sort=high" /><ProductSection title="New Arrivals" list={nw} to="/shop?new=1" /></>);
+}
+export function Categories() {
+  const [list] = useLoad(() => api('/products?sort=high'), []), [counts] = useLoad(() => api('/products/counts'), []);
+  const pick = (c) => list?.find((p) => p.category === c)?.image;
+  return (<div className="wrap sec"><h2>Categories</h2><div className="grid">{CATS.map((c) => (<Link key={c} to={'/shop?category=' + c} className={'card' + (c.startsWith('Silver') ? ' s' : '')}>{pick(c) && <img src={img(pick(c))} alt={c} loading="lazy" />}<h3>{c}</h3><div className="mute" style={{ color: 'inherit' }}>{counts?.[c] ?? 0} designs</div></Link>))}</div></div>);
+}
+
 function ProductCard({ p }) {
   const { add, wish, toggleWish } = useApp();
   return (<div className={'card' + (p.metal === 'silver' ? ' s' : '')}>
@@ -27,7 +48,7 @@ function ProductCard({ p }) {
 }
 
 export function Home() {
-  const { rates } = useApp(), loc = useLocation();
+  const { rates } = useApp(), loc = useLocation(), mobile = useMobile();
   const [counts] = useLoad(() => api('/products/counts'), []);
   const [feat] = useLoad(() => api('/products?sort=high'), []);
   useEffect(() => { if (loc.hash) document.querySelector(loc.hash)?.scrollIntoView(); }, [loc.hash, counts]);
@@ -45,9 +66,10 @@ export function Home() {
       <div><i><FiAward /></i><h3>Trusted Since Generations</h3><span className="mute">A family legacy</span></div>
       <div><i><FiHeadphones /></i><h3>Support Always Available</h3><span className="mute">Call or WhatsApp</span></div></div></section>
     <section className="sec" style={{ paddingTop: 0 }}><div className="wrap"><h2 className="c" style={{ marginBottom: 24 }}>Explore Jewellery Collections</h2>
-      <div className="grid">{CATS.map((c) => (<div key={c} className={'card' + (c.startsWith('Silver') ? ' s' : '')}>
+      <div className="grid catrow">{CATS.map((c) => (<div key={c} className={'card' + (c.startsWith('Silver') ? ' s' : '')}>
         {pick(c) && <img src={img(pick(c))} alt={c} />}<h3>{c}</h3><div className="mute" style={{ color: 'inherit' }}>{counts?.[c] ?? 0} designs</div>
         <Link className="btn sm" to={'/shop?category=' + c}>Explore Collection</Link></div>))}</div></div></section>
+    {mobile && <MobileSections />}
     <section className="sec" style={{ background: 'var(--mocha)' }}><div className="wrap two"><ComplaintForm /><FeedbackForm /></div></section>
   </>);
 }
@@ -116,7 +138,7 @@ export function ProductPage() {
   const [p, err] = useLoad(() => api('/products/' + id), [id]);
   if (err) return <div className="wrap sec"><Err m={err} /></div>;
   if (!p) return <div className="wrap sec">Loading…</div>;
-  return (<div className="wrap sec"><div className="pd"><img src={img(p.image)} alt={p.name} />
+  return (<div className="wrap sec"><div className="pd"><div className="gal">{(p.images?.length ? p.images : [p.image]).map((u, i) => <img key={i} src={img(u)} alt={p.name} />)}</div>
     <div><h1 style={{ fontSize: 44 }}>{p.name}</h1><p className="mute">{p.category} · {p.metal === 'gold' ? 'Gold' : 'Silver'} · Purity {p.purity} · Weight {p.weight} g</p>
       <p>{p.description}</p><p><span className="pill">{p.stock > 0 ? 'In stock' : 'Out of stock'}</span></p><PriceTable pr={p.price} />
       <div className="bar" style={{ marginTop: 16 }}>
@@ -137,7 +159,7 @@ export function Cart() {
   const total = items.reduce((a, i) => a + (i.p.price?.total || 0) * i.qty, 0);
   return (<div className="wrap sec"><h2>Your Cart</h2>
     {!items.length ? <p>Your cart is empty. <Link to="/shop"><b>Continue shopping</b></Link></p> : <>
-      <div className="scroll"><table className="tbl"><tbody>{items.map(({ p, qty }) => (<tr key={p._id}>
+      <div className="scroll"><table className="tbl cart"><tbody>{items.map(({ p, qty }) => (<tr key={p._id}>
         <td style={{ width: 80 }}><img src={img(p.image)} alt="" width="70" /></td><td><b>{p.name}</b><div className="mute">{p.weight} g · {inr(p.price?.total || 0)} each</div></td>
         <td><button className="btn o sm" onClick={() => setQty(p._id, qty - 1)} aria-label="Less">−</button> {qty} <button className="btn o sm" onClick={() => setQty(p._id, qty + 1)} aria-label="More">+</button></td>
         <td className="r"><b>{inr((p.price?.total || 0) * qty)}</b></td></tr>))}</tbody></table></div>
